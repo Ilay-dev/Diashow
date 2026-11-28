@@ -322,8 +322,8 @@ impl DiashowApp {
             }
         }
 
-        // Advance Live Photo motion frames
-        if self.live_playing && !self.live_frames.is_empty() && self.playing {
+        // Advance Live Photo motion frames only while the popup window is actually visible
+        if self.live_playing && !self.live_frames.is_empty() && self.playing && self.popup_open {
             self.live_elapsed += dt;
             let frame_idx = (self.live_elapsed * self.live_fps) as usize;
             if frame_idx < self.live_frames.len() {
@@ -408,6 +408,12 @@ impl DiashowApp {
                                 {
                                     self.popup_open = true;
                                     self.hud_timer = 3.5;
+                                    self.slide_elapsed = 0.0;
+                                    if self.config.play_live_photos && !self.live_frames.is_empty() {
+                                        self.live_playing = true;
+                                        self.live_elapsed = 0.0;
+                                        self.live_last_frame_idx = None;
+                                    }
                                     if self.current_item_index.is_none() {
                                         self.request_current_slide();
                                     }
@@ -587,8 +593,10 @@ impl DiashowApp {
             }
 
             ui.add_space(4.0);
-            let status_text = if self.loader.ffmpeg_available {
-                "FFmpeg erkannt — Live Photos (.MOV) & HEIC aktiv"
+            let status_text = if self.loader.ffmpeg_supports_hevc {
+                "FFmpeg (HEVC) erkannt — Live Photos (.MOV) & HEIC aktiv"
+            } else if self.loader.ffmpeg_available {
+                "Älteres FFmpeg ohne HEVC erkannt — einige iPhone-Live-Photos benötigen ein aktuelles FFmpeg"
             } else {
                 "FFmpeg nicht gefunden — Standardbilder aktiv (für .MOV/HEIC bitte ffmpeg installieren)"
             };
